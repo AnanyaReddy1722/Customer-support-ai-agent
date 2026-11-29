@@ -2,11 +2,15 @@
 # Run deploy.sh for <tag> on the instance via SSM Run Command and stream the result.
 # Shared by CI and push-and-deploy.sh.   ssm-deploy.sh <region> <instance-id> <bucket> <tag>
 set -euo pipefail
-REGION="$1" INSTANCE_ID="$2" BUCKET="$3" TAG="$4"
+trim() { printf '%s' "$1" | tr -d '[:space:]'; }  # CI variables pasted with stray whitespace
+REGION="$(trim "${1:?region}")" INSTANCE_ID="$(trim "${2:?instance id}")"
+BUCKET="$(trim "${3:?bucket}")" TAG="$(trim "${4:?tag}")"
 APP_DIR="/opt/support-agent"
+echo "region=$REGION instance=$INSTANCE_ID bucket=$BUCKET tag=$TAG"
 
+# AWS-RunShellScript runs this under /bin/sh (dash), so POSIX only; deploy.sh runs under bash.
 read -r -d '' SCRIPT <<EOF || true
-set -euo pipefail
+set -eu
 export PATH=\$PATH:/snap/bin
 D=$APP_DIR/releases/$TAG
 mkdir -p \$D
