@@ -14,6 +14,7 @@ import app.agent.factory as factory
 import app.db.pool as db_pool
 import app.routers.voice as voice_router
 import app.voice.service as voice
+from app.core.config import get_settings
 from app.core.redis import get_redis
 from app.main import app
 from tests.conftest import make_runtime_and_deps
@@ -155,6 +156,8 @@ async def test_voice_endpoints(pool: Any, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(factory, "_runtime", rt)
     monkeypatch.setattr(factory, "_deps", deps)
     monkeypatch.setattr(db_pool, "_pool", pool)
+    # The x-chaos header below is honoured only when chaos is enabled; don't depend on .env.
+    monkeypatch.setattr(get_settings(), "chaos_enabled", True)
     secrets = _FakeSecrets()
     monkeypatch.setattr(
         voice_router,
