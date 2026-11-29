@@ -93,6 +93,22 @@ locals {
   )
 }
 
+locals {
+  # GitHub sends either the classic subject (repo:owner/name:...) or, for newer repos, one
+  # pinned to immutable ids (repo:owner@<id>/name@<id>:...). Trust both, ids pinned exactly.
+  github_repo_with_ids = var.github_repo_ids == null ? null : format(
+    "%s@%s/%s@%s",
+    split("/", var.github_repo)[0], var.github_repo_ids.owner_id,
+    split("/", var.github_repo)[1], var.github_repo_ids.repo_id,
+  )
+  github_subjects = flatten([
+    for repo in compact([var.github_repo, local.github_repo_with_ids]) : [
+      "repo:${repo}:ref:refs/heads/main",
+      "repo:${repo}:environment:production",
+    ]
+  ])
+}
+
 resource "aws_iam_role" "deploy" {
   count = var.github_repo != "" ? 1 : 0
   name  = "${var.project}-github-deploy"
@@ -106,10 +122,7 @@ resource "aws_iam_role" "deploy" {
         StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
         # Only the main branch of this repo (or its "production" environment) can deploy.
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = [
-            "repo:${var.github_repo}:ref:refs/heads/main",
-            "repo:${var.github_repo}:environment:production",
-          ]
+          "token.actions.githubusercontent.com:sub" = local.github_subjects
         }
       }
     }]

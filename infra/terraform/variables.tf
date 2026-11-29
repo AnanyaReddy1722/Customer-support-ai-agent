@@ -39,6 +39,15 @@ variable "github_repo" {
   default     = ""
 }
 
+variable "github_repo_ids" {
+  description = "Numeric owner/repo ids, for repos whose OIDC subject is id-pinned (repo:owner@<id>/name@<id>). Shown in CloudTrail on a failed AssumeRoleWithWebIdentity."
+  type = object({
+    owner_id = string
+    repo_id  = string
+  })
+  default = null
+}
+
 variable "create_github_oidc_provider" {
   description = "Set false if this AWS account already has the token.actions.githubusercontent.com provider."
   type        = bool
