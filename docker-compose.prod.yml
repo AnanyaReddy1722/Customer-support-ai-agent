@@ -1,0 +1,63 @@
+# Production overlay for the EC2 host. Only Caddy publishes ports (80/443);
+# postgres/redis/api/web stay on the internal network.
+# infra/deploy/deploy.sh renders .env (IMAGE_REGISTRY, IMAGE_TAG, secrets from SSM) and runs:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
+x-cloudwatch: &cloudwatch
+  driver: awslogs
+  options: &cloudwatch-options
+    awslogs-region: ${AWS_REGION}
+    awslogs-group: /support-agent
+    awslogs-create-group: "false"
+    mode: non-blocking # never stall the app if CloudWatch is slow
+    max-buffer-size: 4m
+
+services:
+  # Migrations + seed, then (re-)embed the knowledge base. Ingest is idempotent: only
+  # chunks whose content hash changed are re-embedded, so a deploy without policy edits
+  # costs nothing.
+  migrate:
+    image: ${IMAGE_REGISTRY}/support-api:${IMAGE_TAG}
+    command: ["sh", "-c", "python -m app.db.migrate && python -m app.rag.ingest"]
+    logging:
+      <<: *cloudwatch
+      options: { <<: *cloudwatch-options, awslogs-stream: migrate }
+
+  api:
+    image: ${IMAGE_REGISTRY}/support-api:${IMAGE_TAG}
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-graceful-shutdown", "20"]
+    stop_grace_period: 25s # let in-flight SSE answers finish on deploy
+    mem_limit: 900m
+    logging:
+      <<: *cloudwatch
+      options: { <<: *cloudwatch-options, awslogs-stream: api }
+
+  web:
+    image: ${IMAGE_REGISTRY}/support-web:${IMAGE_TAG}
+    mem_limit: 300m
+    logging:
+      <<: *cloudwatch
+      options: { <<: *cloudwatch-options, awslogs-stream: web }
+
+  postgres:
+    mem_limit: 500m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, web]
+    networks: [internal]
+    logging:
+      <<: *cloudwatch
+      options: { <<: *cloudwatch-options, awslogs-stream: caddy }
+
+volumes:
+  caddy-data:
+  caddy-config:

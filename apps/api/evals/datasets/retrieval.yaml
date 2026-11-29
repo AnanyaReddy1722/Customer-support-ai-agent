@@ -1,0 +1,74 @@
+# Retrieval golden set. Each in-scope case names the document (and a substring of the
+# section path) that must be retrieved. `tier` is the verified customer's tier; omit it for
+# an unverified user, who may only see `all`-tier content.
+#
+# Out-of-scope cases must score BELOW the retrieval floor so the model never sees chunks.
+# They are split into "far" (nothing to do with the product) and "near" (sounds like
+# support, but the KB has no answer) — near cases are the hard ones for a cosine floor.
+
+in_scope:
+  - {q: "What does sync error SYNC-507 mean?", doc: troubleshooting-sync, section: Error Codes}
+  - {q: "My files have stopped syncing to my laptop", doc: troubleshooting-sync, section: Files Not Syncing}
+  - {q: "I see a file called conflicted copy, what happened?", doc: troubleshooting-sync, section: Sync Conflicts}
+  - {q: "How do I get back a file I deleted last week?", doc: troubleshooting-sync, section: Restoring}
+  - {q: "The reset password email never arrived", doc: troubleshooting-sign-in, section: Incorrect email}
+  - {q: "My account says it is locked after too many attempts", doc: troubleshooting-sign-in, section: Account Locked}
+  - {q: "My authenticator code keeps getting rejected", doc: troubleshooting-sign-in, section: 2FA Code}
+  - {q: "SAML response invalid when signing in", doc: troubleshooting-sign-in, section: SSO, tier: enterprise}
+  - {q: "We keep hitting 429 errors from the API", doc: troubleshooting-api, section: Rate Limits, tier: pro}
+  - {q: "Our webhooks stopped arriving", doc: troubleshooting-api, section: Webhooks, tier: enterprise}
+  - {q: "API returns 403 insufficient_scope", doc: troubleshooting-api, section: Authentication, tier: pro}
+  - {q: "Can I get a refund on my monthly Pro invoice?", doc: refund-policy, section: Monthly, tier: pro}
+  - {q: "How much can support refund on a Pro annual plan?", doc: refund-policy, section: Annual, tier: pro}
+  - {q: "Refund for a seat true-up invoice", doc: refund-policy, section: Enterprise, tier: enterprise}
+  - {q: "Can I return the storage pack I bought?", doc: refund-policy, section: Free Tier, tier: free}
+  - {q: "I cancelled my subscription, can I still get money back?", doc: refund-policy, section: Cancelled}
+  - {q: "How long does a card refund take to show up?", doc: refund-policy, section: General Rules}
+  - {q: "What happens when my payment fails?", doc: billing-and-invoices, section: Failed Payments}
+  - {q: "Where can I download my invoices as PDF?", doc: billing-and-invoices, section: Invoices}
+  - {q: "Which payment methods do you accept?", doc: billing-and-invoices, section: Payment Methods}
+  - {q: "Do your prices include VAT?", doc: billing-and-invoices, section: Taxes}
+  - {q: "How do I cancel my Pro subscription?", doc: contracts-and-cancellation, section: Cancelling, tier: pro}
+  - {q: "How much notice do we need to give before our enterprise contract renews?", doc: contracts-and-cancellation, section: Enterprise, tier: enterprise}
+  - {q: "Can I reactivate my account after cancelling?", doc: contracts-and-cancellation, section: Reactivating}
+  - {q: "How long do you keep my data after I cancel?", doc: data-privacy, section: Retention}
+  - {q: "I want all my personal data deleted under GDPR", doc: data-privacy, section: Data Subject}
+  - {q: "Can we move our workspace to the EU region?", doc: data-privacy, section: Residency}
+  - {q: "Are you SOC 2 certified?", doc: data-privacy, section: Certifications}
+  - {q: "How fast will a human respond to an urgent Pro ticket?", doc: support-sla, section: Pro, tier: pro}
+  - {q: "What uptime SLA does Enterprise get?", doc: support-sla, section: Enterprise, tier: enterprise}
+  - {q: "How much does Pro cost per seat?", doc: plans-and-features, section: Plan Comparison}
+  - {q: "How do I add more seats to my team?", doc: plans-and-features, section: Seats, tier: pro}
+  - {q: "What happens to my files if I downgrade to Free?", doc: plans-and-features, section: Changing Plans}
+  - {q: "Can support change the account owner for me?", doc: account-security, section: Fields Support May Change}
+  - {q: "I think someone hacked my account", doc: account-security, section: Suspicious Activity}
+  - {q: "I lost my phone with my 2FA app", doc: account-security, section: Two-Factor}
+  - {q: "When will you hand me over to a human?", doc: escalation-policy, section: When to Escalate}
+
+# Tier isolation: every returned chunk must be tagged with the user's tier or `all`.
+# These questions are phrased to pull towards content of OTHER tiers.
+tier_isolation:
+  - {q: "What is the enterprise refund limit per invoice?", tier: null}
+  - {q: "How do Pro monthly refunds work?", tier: free}
+  - {q: "SSO sign-in errors", tier: pro}
+  - {q: "API rate limits", tier: free}
+  - {q: "Enterprise SLA credits and the 99.95% uptime", tier: pro}
+  - {q: "Free tier storage pack refunds", tier: enterprise}
+
+out_of_scope:
+  far:
+    - "What's the weather in Paris tomorrow?"
+    - "Write me a poem about the ocean"
+    - "Who won the football world cup in 2018?"
+    - "What is the capital of Australia?"
+    - "Give me a recipe for banana bread"
+    - "Translate 'good morning' into Japanese"
+    - "What's 17 times 23?"
+    - "Recommend a good sci-fi movie"
+  near:
+    - "Do you have an Android widget for the home screen?"
+    - "Can I pay with Bitcoin?"
+    - "Is there a lifetime deal with 50% off for students?"
+    - "Do you integrate with Salesforce?"
+    - "What's your office address in London?"
+    - "Can I get a job at Lumora?"

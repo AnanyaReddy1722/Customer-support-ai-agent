@@ -1,0 +1,96 @@
+{
+  "_comment": "Mock customers for the fictional SaaS 'Lumora Workspace'. Dates given as integers are day offsets from today (negative = in the past) so refund windows stay valid for demos.",
+  "customers": [
+    {
+      "id": "cus_alice",
+      "email": "alice@demo.test",
+      "full_name": "Alice Moreno",
+      "company": "Brightline Studio",
+      "tier": "pro",
+      "contract_status": "active",
+      "contract_start": -200,
+      "contract_end": null,
+      "billing_cycle": "monthly",
+      "verification_pin": "4821",
+      "region": "us",
+      "seats": 5,
+      "invoices": [
+        { "id": "inv_a_1003", "amount_usd": 40.00, "description": "Pro plan, 5 seats - monthly", "status": "paid", "issued_on": -12 },
+        { "id": "inv_a_1002", "amount_usd": 40.00, "description": "Pro plan, 5 seats - monthly", "status": "paid", "issued_on": -42 },
+        { "id": "inv_a_1001", "amount_usd": 40.00, "description": "Pro plan, 5 seats - monthly", "status": "paid", "issued_on": -72 }
+      ]
+    },
+    {
+      "id": "cus_bob",
+      "email": "bob@demo.test",
+      "full_name": "Bob Okafor",
+      "company": null,
+      "tier": "free",
+      "contract_status": "active",
+      "contract_start": -90,
+      "contract_end": null,
+      "billing_cycle": "none",
+      "verification_pin": "1177",
+      "region": "eu",
+      "seats": 1,
+      "invoices": [
+        { "id": "inv_b_2001", "amount_usd": 9.00, "description": "Storage add-on 50 GB (one-time)", "status": "paid", "issued_on": -20 }
+      ]
+    },
+    {
+      "id": "cus_carol",
+      "email": "carol@demo.test",
+      "full_name": "Carol Lindqvist",
+      "company": "Northwind Logistics",
+      "tier": "enterprise",
+      "contract_status": "past_due",
+      "contract_start": -400,
+      "contract_end": 330,
+      "billing_cycle": "annual",
+      "verification_pin": "9034",
+      "region": "eu",
+      "seats": 120,
+      "account_manager": "Priya Raman",
+      "invoices": [
+        { "id": "inv_c_3002", "amount_usd": 14400.00, "description": "Enterprise annual, 120 seats", "status": "open", "issued_on": -35 },
+        { "id": "inv_c_3001", "amount_usd": 13200.00, "description": "Enterprise annual, 110 seats", "status": "paid", "issued_on": -400 }
+      ]
+    },
+    {
+      "id": "cus_dave",
+      "email": "dave@demo.test",
+      "full_name": "Dave Chen",
+      "company": "Chen & Partners",
+      "tier": "pro",
+      "contract_status": "cancelled",
+      "contract_start": -380,
+      "contract_end": -5,
+      "billing_cycle": "annual",
+      "verification_pin": "6610",
+      "region": "us",
+      "seats": 3,
+      "invoices": [
+        { "id": "inv_d_4001", "amount_usd": 288.00, "description": "Pro plan annual, 3 seats", "status": "paid", "issued_on": -15 }
+      ]
+    },
+    {
+      "id": "cus_erin",
+      "email": "erin@demo.test",
+      "full_name": "Erin Walsh",
+      "company": "Kestrel Health",
+      "tier": "enterprise",
+      "contract_status": "active",
+      "contract_start": -150,
+      "contract_end": 215,
+      "billing_cycle": "annual",
+      "verification_pin": "3359",
+      "region": "us",
+      "seats": 60,
+      "account_manager": "Marcus Bell",
+      "invoices": [
+        { "id": "inv_e_5002", "amount_usd": 420.00, "description": "Seat true-up, 5 seats (pro-rated)", "status": "paid", "issued_on": -10 },
+        { "id": "inv_e_5001", "amount_usd": 7200.00, "description": "Enterprise annual, 55 seats", "status": "paid", "issued_on": -150 }
+      ]
+    }
+  ]
+}

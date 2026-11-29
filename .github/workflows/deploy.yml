@@ -1,0 +1,103 @@
+# Continuous deployment to the EC2 host, after CI passes on main.
+#
+# One-time setup (values come from `terraform output github_variables`):
+#   Settings → Secrets and variables → Actions → Variables:
+#     AWS_REGION, AWS_DEPLOY_ROLE_ARN, EC2_INSTANCE_ID, OPS_BUCKET, ECR_REGISTRY, PUBLIC_URL
+# Authentication is GitHub OIDC → an IAM role scoped to this repo's main branch; there are
+# no AWS keys stored in GitHub.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false # never interrupt a deploy halfway
+
+jobs:
+  deploy:
+    if: >-
+      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      REGISTRY: ${{ vars.ECR_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Image tag
+        run: echo "TAG=${SHA::12}" >> "$GITHUB_ENV"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Which images need building? (ECR tags are immutable)
+        id: need
+        run: |
+          for repo in support-api support-web; do
+            if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+              echo "$repo=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "$repo=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - name: Build + push API
+        if: steps.need.outputs.support-api == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/support-api:${{ env.TAG }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+          provenance: false
+
+      - name: Build + push web
+        if: steps.need.outputs.support-web == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          push: true
+          build-args: NEXT_PUBLIC_API_BASE=
+          tags: ${{ env.REGISTRY }}/support-web:${{ env.TAG }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+          provenance: false
+
+      - name: Upload release bundle
+        run: |
+          tar -czf release.tgz docker-compose.yml docker-compose.prod.yml infra/Caddyfile infra/deploy
+          aws s3 cp release.tgz "s3://${{ vars.OPS_BUCKET }}/releases/$TAG.tgz" --only-show-errors
+
+      - name: Deploy via SSM (health-checked, auto-rollback)
+        run: bash infra/deploy/ssm-deploy.sh "${{ vars.AWS_REGION }}" "${{ vars.EC2_INSTANCE_ID }}" "${{ vars.OPS_BUCKET }}" "$TAG"
+
+      - name: Public smoke test
+        if: vars.PUBLIC_URL != ''
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${{ vars.PUBLIC_URL }}/api/readyz"; then echo; exit 0; fi
+            sleep 6
+          done
+          echo "::error::${{ vars.PUBLIC_URL }}/api/readyz not ready"; exit 1

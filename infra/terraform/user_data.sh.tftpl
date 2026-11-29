@@ -1,0 +1,58 @@
+#!/bin/bash
+# First-boot bootstrap. Installs Docker + Compose + AWS CLI, adds swap, and schedules the
+# nightly backup. The app itself is installed by the first deploy (infra/deploy/deploy.sh),
+# which CI triggers through SSM Run Command.
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# 2 GiB swap: headroom for a t3.small during image pulls and migrations.
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+apt-get update -y
+apt-get install -y docker.io docker-compose-v2 curl jq unattended-upgrades
+snap install aws-cli --classic || true
+
+# Container logs that are not shipped to CloudWatch (postgres, redis) are rotated locally.
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'JSON'
+{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+JSON
+systemctl enable --now docker
+systemctl restart docker
+
+mkdir -p ${app_dir}/releases
+chmod 700 ${app_dir}
+
+cat > /etc/profile.d/${project}.sh <<'ENV'
+export AWS_REGION=${region}
+export SUPPORT_AGENT_BUCKET=${bucket}
+export SUPPORT_AGENT_DIR=${app_dir}
+ENV
+
+# Nightly Postgres dump to S3 (script ships with each release).
+cat > /etc/systemd/system/${project}-backup.service <<UNIT
+[Unit]
+Description=Back up the ${project} Postgres database to S3
+After=docker.service
+[Service]
+Type=oneshot
+Environment=AWS_REGION=${region} SUPPORT_AGENT_BUCKET=${bucket} SUPPORT_AGENT_DIR=${app_dir}
+ExecStart=/bin/bash ${app_dir}/current/infra/deploy/backup.sh
+UNIT
+
+cat > /etc/systemd/system/${project}-backup.timer <<UNIT
+[Unit]
+Description=Nightly ${project} backup
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now ${project}-backup.timer

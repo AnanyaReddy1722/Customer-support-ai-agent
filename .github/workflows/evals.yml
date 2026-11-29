@@ -1,0 +1,57 @@
+# Offline evals against the real models. Manual (costs ~$0.10 per repeat) — run after
+# prompt, model or threshold changes. Needs the OPENAI_API_KEY repository secret.
+name: Evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: retrieval | agent | all
+        default: all
+      repeat:
+        description: Runs per scenario (flakiness)
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: support
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: support
+        ports: ["5440:5432"]
+        options: >-
+          --health-cmd "pg_isready -U support" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6380:6379"]
+    env:
+      EVAL_DATABASE_URL: postgresql://support:change-me@127.0.0.1:5440/support_eval
+      REDIS_URL: redis://127.0.0.1:6380/0
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - run: uv pip install --system -e .
+      - name: Run evals
+        run: python -m evals.run_evals "${{ inputs.suite }}" --repeat "${{ inputs.repeat }}"
+      - name: Job summary
+        if: always()
+        run: cat evals/reports/latest.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: apps/api/evals/reports/

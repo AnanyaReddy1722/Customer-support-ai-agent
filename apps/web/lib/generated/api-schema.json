@@ -1,0 +1,1425 @@
+{
+  "$defs": {
+    "ActionProposed": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "action_proposed",
+          "default": "action_proposed",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/ProposedAction"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "action"
+      ],
+      "title": "ActionProposed",
+      "type": "object"
+    },
+    "AwaitingConfirmation": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "awaiting_confirmation",
+          "default": "awaiting_confirmation",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/ProposedAction"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "action"
+      ],
+      "title": "AwaitingConfirmation",
+      "type": "object"
+    },
+    "ChaosConfig": {
+      "properties": {
+        "fail_tools": {
+          "additionalProperties": {
+            "enum": [
+              "once",
+              "always"
+            ],
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "llm_fault": {
+          "default": "none",
+          "enum": [
+            "none",
+            "timeout",
+            "rate_limit",
+            "outage"
+          ],
+          "type": "string"
+        },
+        "slow_retrieval_ms": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "title": "ChaosConfig",
+      "type": "object"
+    },
+    "ChatRequest": {
+      "properties": {
+        "session_id": {
+          "pattern": "^[A-Za-z0-9_-]{8,64}$",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confirm": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "retry": {
+          "default": false,
+          "type": "boolean"
+        },
+        "modality": {
+          "default": "text",
+          "enum": [
+            "text",
+            "voice"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "title": "ChatRequest",
+      "type": "object"
+    },
+    "Citation": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "citation",
+          "default": "citation",
+          "type": "string"
+        },
+        "chunk_id": {
+          "type": "string"
+        },
+        "doc_title": {
+          "type": "string"
+        },
+        "section_path": {
+          "type": "string"
+        },
+        "similarity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "chunk_id",
+        "doc_title",
+        "section_path",
+        "similarity"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "ConfidenceEvent": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "confidence",
+          "default": "confidence",
+          "type": "string"
+        },
+        "report": {
+          "$ref": "#/$defs/ConfidenceReport"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "report"
+      ],
+      "title": "ConfidenceEvent",
+      "type": "object"
+    },
+    "ConfidenceReport": {
+      "properties": {
+        "retrieval": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grounding": {
+          "type": "number"
+        },
+        "intent": {
+          "type": "number"
+        },
+        "combined": {
+          "type": "number"
+        },
+        "decision": {
+          "enum": [
+            "answer",
+            "answer_with_caveat",
+            "escalate",
+            "out_of_scope"
+          ],
+          "type": "string"
+        },
+        "unsupported_claims": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "retrieval",
+        "grounding",
+        "intent",
+        "combined",
+        "decision",
+        "unsupported_claims",
+        "explanation"
+      ],
+      "title": "ConfidenceReport",
+      "type": "object"
+    },
+    "CustomerContext": {
+      "description": "Verified identity. Only ever set by the verify_customer tool \u2014 never by the LLM.",
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        },
+        "full_name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "company": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tier": {
+          "enum": [
+            "free",
+            "pro",
+            "enterprise"
+          ],
+          "type": "string"
+        },
+        "contract_status": {
+          "enum": [
+            "active",
+            "past_due",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "billing_cycle": {
+          "enum": [
+            "monthly",
+            "annual",
+            "none"
+          ],
+          "type": "string"
+        },
+        "contract_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seats": {
+          "type": "integer"
+        },
+        "account_manager": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "customer_id",
+        "full_name",
+        "email",
+        "company",
+        "tier",
+        "contract_status",
+        "billing_cycle",
+        "contract_end",
+        "seats",
+        "account_manager"
+      ],
+      "title": "CustomerContext",
+      "type": "object"
+    },
+    "Done": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "done",
+          "default": "done",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "type"
+      ],
+      "title": "Done",
+      "type": "object"
+    },
+    "ErrorEvent": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "error",
+          "default": "error",
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorEvent",
+      "type": "object"
+    },
+    "EscalationEvent": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "escalation",
+          "default": "escalation",
+          "type": "string"
+        },
+        "ticket": {
+          "$ref": "#/$defs/Ticket"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "ticket",
+        "reason"
+      ],
+      "title": "EscalationEvent",
+      "type": "object"
+    },
+    "FinalMessage": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "final",
+          "default": "final",
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "replaced_draft": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "content",
+        "replaced_draft"
+      ],
+      "title": "FinalMessage",
+      "type": "object"
+    },
+    "LLMUsage": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "llm_usage",
+          "default": "llm_usage",
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "latency_ms": {
+          "type": "number"
+        },
+        "ttft_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fallback": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "purpose",
+        "model",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "latency_ms",
+        "ttft_ms",
+        "fallback"
+      ],
+      "title": "LLMUsage",
+      "type": "object"
+    },
+    "Metrics": {
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "turns": {
+          "type": "integer"
+        },
+        "voice_responses": {
+          "type": "integer"
+        },
+        "latency_p50_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latency_p95_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ttft_p50_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ttft_p95_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "voice_latency_p50_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "llm_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "tool_errors": {
+          "type": "integer"
+        },
+        "fallback_turns": {
+          "type": "integer"
+        },
+        "outcomes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "by_model": {
+          "items": {
+            "$ref": "#/$defs/ModelUsage"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scope",
+        "turns",
+        "voice_responses",
+        "latency_p50_ms",
+        "latency_p95_ms",
+        "ttft_p50_ms",
+        "ttft_p95_ms",
+        "voice_latency_p50_ms",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "llm_calls",
+        "tool_calls",
+        "tool_errors",
+        "fallback_turns",
+        "outcomes",
+        "by_model"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "ModelUsage": {
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost_usd": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "calls",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd"
+      ],
+      "title": "ModelUsage",
+      "type": "object"
+    },
+    "ProposedAction": {
+      "description": "An action tool call that passed policy pre-checks and awaits user confirmation.",
+      "properties": {
+        "tool_call_id": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "args": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "policy_note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_call_id",
+        "tool",
+        "args",
+        "summary",
+        "policy_note"
+      ],
+      "title": "ProposedAction",
+      "type": "object"
+    },
+    "SessionView": {
+      "properties": {
+        "session_id": {
+          "type": "string"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/TranscriptMessage"
+          },
+          "type": "array"
+        },
+        "customer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CustomerContext"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pending_action": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProposedAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "escalation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ticket"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "can_retry": {
+          "type": "boolean"
+        },
+        "cost_usd": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "session_id",
+        "messages",
+        "customer",
+        "pending_action",
+        "escalation",
+        "can_retry",
+        "cost_usd"
+      ],
+      "title": "SessionView",
+      "type": "object"
+    },
+    "SpanView": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "node",
+            "llm",
+            "tool"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "start_ms": {
+          "type": "number"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error"
+          ],
+          "type": "string"
+        },
+        "attrs": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "kind",
+        "name",
+        "start_ms",
+        "duration_ms",
+        "status",
+        "attrs"
+      ],
+      "title": "SpanView",
+      "type": "object"
+    },
+    "StepEnd": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "step_end",
+          "default": "step_end",
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error",
+            "retrying",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "attempt": {
+          "default": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "step_id",
+        "status",
+        "duration_ms",
+        "summary",
+        "attempt"
+      ],
+      "title": "StepEnd",
+      "type": "object"
+    },
+    "StepStart": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "step_start",
+          "default": "step_start",
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "node",
+            "tool",
+            "llm"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "step_id",
+        "kind",
+        "name",
+        "label"
+      ],
+      "title": "StepStart",
+      "type": "object"
+    },
+    "Ticket": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "billing",
+            "refund_approval",
+            "contract",
+            "security",
+            "privacy",
+            "technical",
+            "other"
+          ],
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ],
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "first_response_target": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "priority",
+        "team",
+        "first_response_target",
+        "summary"
+      ],
+      "title": "Ticket",
+      "type": "object"
+    },
+    "Token": {
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "token",
+          "default": "token",
+          "type": "string"
+        },
+        "delta": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "delta"
+      ],
+      "title": "Token",
+      "type": "object"
+    },
+    "TraceDetail": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "chat_turn",
+            "voice_response",
+            "voice_tool"
+          ],
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "ttft_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "llm_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "tool_errors": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "fallback_used": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/SpanView"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "started_at",
+        "duration_ms",
+        "ttft_ms",
+        "llm_calls",
+        "tool_calls",
+        "tool_errors",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "fallback_used",
+        "outcome",
+        "user_message",
+        "session_id",
+        "spans"
+      ],
+      "title": "TraceDetail",
+      "type": "object"
+    },
+    "TraceSaved": {
+      "description": "End-of-turn summary; the observability drawer fetches full spans by id.",
+      "properties": {
+        "ts": {
+          "type": "number"
+        },
+        "type": {
+          "const": "trace",
+          "default": "trace",
+          "type": "string"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "ttft_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "llm_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ts",
+        "type",
+        "trace_id",
+        "duration_ms",
+        "ttft_ms",
+        "cost_usd",
+        "llm_calls",
+        "tool_calls",
+        "outcome"
+      ],
+      "title": "TraceSaved",
+      "type": "object"
+    },
+    "TraceSummary": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "chat_turn",
+            "voice_response",
+            "voice_tool"
+          ],
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "ttft_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "llm_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "tool_errors": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "fallback_used": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "started_at",
+        "duration_ms",
+        "ttft_ms",
+        "llm_calls",
+        "tool_calls",
+        "tool_errors",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "fallback_used",
+        "outcome",
+        "user_message"
+      ],
+      "title": "TraceSummary",
+      "type": "object"
+    },
+    "TranscriptMessage": {
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "TranscriptMessage",
+      "type": "object"
+    },
+    "VoiceSessionResponse": {
+      "properties": {
+        "client_secret": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "integer"
+        },
+        "model": {
+          "type": "string"
+        },
+        "rtc_url": {
+          "type": "string"
+        },
+        "max_duration_s": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "client_secret",
+        "expires_at",
+        "model",
+        "rtc_url",
+        "max_duration_s"
+      ],
+      "title": "VoiceSessionResponse",
+      "type": "object"
+    },
+    "VoiceToolResult": {
+      "properties": {
+        "output": {
+          "type": "string"
+        },
+        "events": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "action_proposed": "#/$defs/ActionProposed",
+                "awaiting_confirmation": "#/$defs/AwaitingConfirmation",
+                "citation": "#/$defs/Citation",
+                "confidence": "#/$defs/ConfidenceEvent",
+                "done": "#/$defs/Done",
+                "error": "#/$defs/ErrorEvent",
+                "escalation": "#/$defs/EscalationEvent",
+                "final": "#/$defs/FinalMessage",
+                "llm_usage": "#/$defs/LLMUsage",
+                "step_end": "#/$defs/StepEnd",
+                "step_start": "#/$defs/StepStart",
+                "token": "#/$defs/Token",
+                "trace": "#/$defs/TraceSaved"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/StepStart"
+              },
+              {
+                "$ref": "#/$defs/StepEnd"
+              },
+              {
+                "$ref": "#/$defs/Token"
+              },
+              {
+                "$ref": "#/$defs/LLMUsage"
+              },
+              {
+                "$ref": "#/$defs/Citation"
+              },
+              {
+                "$ref": "#/$defs/ConfidenceEvent"
+              },
+              {
+                "$ref": "#/$defs/ActionProposed"
+              },
+              {
+                "$ref": "#/$defs/EscalationEvent"
+              },
+              {
+                "$ref": "#/$defs/FinalMessage"
+              },
+              {
+                "$ref": "#/$defs/AwaitingConfirmation"
+              },
+              {
+                "$ref": "#/$defs/TraceSaved"
+              },
+              {
+                "$ref": "#/$defs/Done"
+              },
+              {
+                "$ref": "#/$defs/ErrorEvent"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "output",
+        "events"
+      ],
+      "title": "VoiceToolResult",
+      "type": "object"
+    },
+    "VoiceUsageResponse": {
+      "properties": {
+        "cost_usd": {
+          "type": "number"
+        },
+        "session_cost_usd": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cost_usd",
+        "session_cost_usd"
+      ],
+      "title": "VoiceUsageResponse",
+      "type": "object"
+    }
+  },
+  "description": "Root object so every type lands in one schema with shared $defs.",
+  "properties": {
+    "event": {
+      "discriminator": {
+        "mapping": {
+          "action_proposed": "#/$defs/ActionProposed",
+          "awaiting_confirmation": "#/$defs/AwaitingConfirmation",
+          "citation": "#/$defs/Citation",
+          "confidence": "#/$defs/ConfidenceEvent",
+          "done": "#/$defs/Done",
+          "error": "#/$defs/ErrorEvent",
+          "escalation": "#/$defs/EscalationEvent",
+          "final": "#/$defs/FinalMessage",
+          "llm_usage": "#/$defs/LLMUsage",
+          "step_end": "#/$defs/StepEnd",
+          "step_start": "#/$defs/StepStart",
+          "token": "#/$defs/Token",
+          "trace": "#/$defs/TraceSaved"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StepStart"
+        },
+        {
+          "$ref": "#/$defs/StepEnd"
+        },
+        {
+          "$ref": "#/$defs/Token"
+        },
+        {
+          "$ref": "#/$defs/LLMUsage"
+        },
+        {
+          "$ref": "#/$defs/Citation"
+        },
+        {
+          "$ref": "#/$defs/ConfidenceEvent"
+        },
+        {
+          "$ref": "#/$defs/ActionProposed"
+        },
+        {
+          "$ref": "#/$defs/EscalationEvent"
+        },
+        {
+          "$ref": "#/$defs/FinalMessage"
+        },
+        {
+          "$ref": "#/$defs/AwaitingConfirmation"
+        },
+        {
+          "$ref": "#/$defs/TraceSaved"
+        },
+        {
+          "$ref": "#/$defs/Done"
+        },
+        {
+          "$ref": "#/$defs/ErrorEvent"
+        }
+      ]
+    },
+    "chat_request": {
+      "$ref": "#/$defs/ChatRequest"
+    },
+    "session_view": {
+      "$ref": "#/$defs/SessionView"
+    },
+    "voice_session": {
+      "$ref": "#/$defs/VoiceSessionResponse"
+    },
+    "voice_tool_result": {
+      "$ref": "#/$defs/VoiceToolResult"
+    },
+    "voice_usage": {
+      "$ref": "#/$defs/VoiceUsageResponse"
+    },
+    "trace_summary": {
+      "$ref": "#/$defs/TraceSummary"
+    },
+    "trace_detail": {
+      "$ref": "#/$defs/TraceDetail"
+    },
+    "metrics": {
+      "$ref": "#/$defs/Metrics"
+    },
+    "chaos": {
+      "$ref": "#/$defs/ChaosConfig"
+    }
+  },
+  "required": [
+    "event",
+    "chat_request",
+    "session_view",
+    "voice_session",
+    "voice_tool_result",
+    "voice_usage",
+    "trace_summary",
+    "trace_detail",
+    "metrics",
+    "chaos"
+  ],
+  "title": "WireContract",
+  "type": "object"
+}

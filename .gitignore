@@ -1,0 +1,35 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
+*.log
+coverage/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+
+# public, non-secret frontend dev config
+!apps/web/.env.development
+infra/terraform/terraform.tfvars
+infra/terraform/*.tfplan
+
+# eval transcripts (the markdown summary is committed)
+apps/api/evals/reports/*.json

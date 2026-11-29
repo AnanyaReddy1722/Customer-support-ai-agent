@@ -1,0 +1,8 @@
+# Normalise line endings: the repo is developed on Windows but every script and
+# container runs on Linux.
+* text=auto eol=lf
+*.sh text eol=lf
+*.tftpl text eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary

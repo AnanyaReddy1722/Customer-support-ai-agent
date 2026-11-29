@@ -1,0 +1,15 @@
+# Local development overrides (auto-loaded by `docker compose up`).
+# Ports bind to 127.0.0.1 only. API runs with hot reload from the mounted source.
+services:
+  postgres:
+    ports: ["127.0.0.1:5440:5432"]
+  redis:
+    ports: ["127.0.0.1:6380:6379"]
+  api:
+    ports: ["127.0.0.1:8000:8000"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./apps/api/app:/srv/app/app
+      - ./data:/srv/data:ro
+  web:
+    ports: ["127.0.0.1:3000:3000"]
